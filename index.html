@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>بطاقة إمام المسجد</title>
-<meta name="claude:search" content="مشروع ابتكاري تجريبي: دليل بطاقات عمل رقمية لأئمة المساجد تُفتح كل بطاقة منها بلمس شريحة NFC. يبحث الزائر عن الإمام باسمه أو رقمه الوظيفي، وتعرض كل بطاقة الصورة في إطار محراب والمسجد والهاتف والمنطقة مع أزرار الاتصال وواتساب والموقع. يمكن للمسؤول إضافة بطاقات وتعديلها. تصميم أبيض وبيج بزخرفة ذهبية وعلامة نموذج توضيحي فقط.">
+<meta name="claude:search" content="مشروع ابتكاري تجريبي: دليل بطاقات عمل رقمية لأئمة المساجد تُفتح كل بطاقة منها بلمس شريحة NFC. يبحث الزائر عن الإمام باسمه أو رقمه الوظيفي، وتعرض كل بطاقة الصورة في إطار محراب والمسجد والهاتف والمنطقة مع أزرار الاتصال وواتساب والموقع، وقسم عن المسجد بسعته وخدماته. يمكن للمسؤول إضافة بطاقات وتعديلها. تصميم أبيض وبيج بزخرفة ذهبية وعلامة نموذج توضيحي فقط.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -79,6 +79,21 @@ dd{margin:0;font-weight:700;font-size:17px;text-align:end}
 .acts a,.acts button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px/1.2 "IBM Plex Sans Arabic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;cursor:pointer;padding:8px 2px}
 .acts .pri{background:var(--em);border-color:var(--em);color:#fff}
 .acts svg{width:20px;height:20px}
+.about{margin-top:22px;text-align:start;border-top:1px solid var(--line);padding-top:18px}
+.about h3{margin:0 0 12px;font:700 24px/1.2 Amiri,serif;text-align:center}
+.about h4{margin:18px 0 8px;font-size:15px;color:var(--mute);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--beige);border-radius:14px;padding:10px 6px;text-align:center}
+.stat b{display:block;font-size:clamp(18px,5vw,22px);line-height:1.2;color:var(--em);white-space:nowrap}
+.stat span{display:block;font-size:13px;line-height:1.35}
+.stat small{display:block;font-size:12px;color:var(--mute)}
+.about dl .row{padding:9px 2px}
+.about dd{font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.chips li{font-size:13px;padding:4px 10px;border-radius:999px;background:#f1ead9;color:var(--ink)}
+.chips.no li{background:transparent;border:1px solid var(--line);color:var(--mute);text-decoration:line-through;text-decoration-color:rgb(122 107 85/.5)}
+.unc{display:inline-block;margin-inline-start:4px;font-size:12px;font-weight:500;color:var(--red);vertical-align:middle}
+.note{margin:12px 0 0;font-size:13px;color:var(--mute)}
 .foot{margin-top:16px;font-size:13px;color:var(--mute)}
 .links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;position:relative;z-index:5}
 .links .btn{min-height:40px;font-size:14px;padding:6px 14px}
@@ -177,6 +192,15 @@ function renderList(){
   $('list').innerHTML=hit.length?hit.map(c=>`<a class="item" href="#e${esc(c.emp)}"><div class="thumb">${img(c.photo,c.name)}</div><div><b>${esc(c.name)}</b><span>${esc(c.mosque||'')}</span><span>الرقم الوظيفي <bdi class="num">${esc(c.emp)}</bdi>${c.area?' · '+esc(c.area):''}</span></div></a>`).join(''):`<p class="empty">${cs.length?'لا توجد نتيجة. جرّب جزءاً من الاسم أو الرقم الوظيفي.':'لا توجد بطاقات بعد.'}</p>`;
 }
 
+function about(i){
+  if(!i||typeof i!=='object')return'';
+  const arr=x=>Array.isArray(x)?x:[];
+  let unc=false;
+  const st=arr(i.stats).map(r=>`<div class="stat"><b>${esc(r[0])}</b><span>${esc(r[1])}</span>${r[2]?`<small>${esc(r[2])}</small>`:''}</div>`).join('');
+  const fa=arr(i.facts).map(r=>{if(r[2])unc=true;return`<div class="row"><dt>${esc(r[0])}</dt><dd>${esc(r[1])}${r[2]?'<span class="unc">غير واضح</span>':''}</dd></div>`}).join('');
+  const li=x=>arr(x).map(t=>`<li>${esc(t)}</li>`).join('');
+  return `<section class="about"><h3>عن المسجد</h3>${st?`<div class="stats">${st}</div>`:''}${fa?`<dl>${fa}</dl>`:''}${arr(i.yes).length?`<h4>متوفر في المسجد</h4><ul class="chips">${li(i.yes)}</ul>`:''}${arr(i.no).length?`<h4>غير متوفر</h4><ul class="chips no">${li(i.no)}</ul>`:''}${unc?'<p class="note">المعلومات المعلّمة بـ «غير واضح» مكتوبة بخط اليد في المستند الأصلي وتحتاج تأكيداً.</p>':''}</section>`;
+}
 function renderCard(emp){
   const c=all().find(x=>String(x.emp)===emp),o=$('one');
   if(!c){o.innerHTML=`<div class="card"><div class="body"><h2>لا توجد بطاقة</h2><p class="foot">لا توجد بطاقة بالرقم الوظيفي <bdi class="num">${esc(emp)}</bdi>.</p><div class="links"><a class="btn" href="#">كل البطاقات</a></div></div></div>`;return}
@@ -199,6 +223,7 @@ function renderCard(emp){
       ${c.area?`<div class="row"><dt>${ic.pin}المنطقة</dt><dd>${esc(c.area)}</dd></div>`:''}
     </dl>
     ${btns?`<div class="acts">${btns}</div>`:''}
+    ${about(c.info)}
     <div class="links"><a class="btn" href="#">كل البطاقات</a>${db?`<button class="btn" type="button" data-nfc="${esc(c.emp)}">نسخ رابط الشريحة</button><button class="btn" type="button" data-edit="${esc(c.emp)}">تعديل</button>`:''}</div>
     <p class="foot">مشروع ابتكاري تجريبي · نموذج توضيحي فقط</p>
   </div></main>`;
