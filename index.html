@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطاقة إمام المسجد</title>
+<meta name="claude:search" content="مشروع ابتكاري تجريبي: دليل بطاقات عمل رقمية لأئمة المساجد تُفتح كل بطاقة منها بلمس شريحة NFC. يبحث الزائر عن الإمام باسمه أو رقمه الوظيفي، وتعرض كل بطاقة الصورة في إطار محراب والمسجد والهاتف والمنطقة مع أزرار الاتصال وواتساب والموقع. يمكن للمسؤول إضافة بطاقات وتعديلها. تصميم أبيض وبيج بزخرفة ذهبية وعلامة نموذج توضيحي فقط.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  formal, calm, dignified: few hues, fine detail, air
+   IDEA   a mosque's register of identity cards: a directory, and each card printed with its portrait in a mihrab arch
+   PICTURE the card itself; in the directory, rows of arch-framed portraits
+   COLOUR white card, beige ground, gold line work, deep brown ink
+   TYPE   Amiri for names and titles + IBM Plex Sans Arabic for details
+   LAYOUT directory: title and search across the top, grid of cards below; card view: one centred card, full screen on a phone */
+:root{color-scheme:light;--bg:#efe5d2;--card:#fff;--ink:#2b2216;--mute:#7a6b55;--gold:#a8823f;--em:#8a6a3a;--line:#ece2cf;--beige:#f3ead8;--red:#9b2c22}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.pat{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:.35;z-index:0}
+.badge{position:relative;z-index:5;background:var(--red);color:#fff;font-size:14px;font-weight:700;text-align:center;padding:6px 12px}
+button,input{font:inherit}
+.btn{min-height:44px;padding:8px 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:500;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.pri{background:var(--em);border-color:var(--em);color:#fff}
+.btn.del{color:var(--red)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#dir{position:relative;z-index:1}
+.head{padding:clamp(24px,4vw,48px) max(5vw,16px) 22px;max-width:1240px;margin:auto}
+.head h1{margin:0;font:700 clamp(32px,6vw,48px)/1.1 Amiri,serif;text-wrap:balance}
+.head p{margin:6px 0 0;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.search{flex:1 1 300px;position:relative}
+.search input{width:100%;min-height:54px;border-radius:16px;border:1px solid #d9c9a8;background:var(--card);padding:10px 48px 10px 16px;font-size:17px;color:var(--ink)}
+.search svg{position:absolute;right:16px;top:50%;translate:0 -50%;width:20px;height:20px;color:var(--gold)}
+.count{color:var(--mute);font-size:14px;margin-top:10px}
+.grid{max-width:1240px;margin:auto;padding:0 max(5vw,16px) 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.item{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:18px;padding:12px;text-decoration:none;color:var(--ink);border:1px solid var(--line);transition:border-color .2s}
+.item:hover{border-color:var(--gold)}
+.thumb{flex:none;width:64px;height:80px;border-radius:32px 32px 6px 6px;background:var(--beige);border:2px solid var(--gold);overflow:hidden;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.item b{display:block;font:700 20px/1.25 Amiri,serif}
+.item span{display:block;font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:40px 16px}
+#one{position:relative;z-index:1;display:grid;place-items:center;padding:clamp(16px,5vw,48px) 16px}
+.card{position:relative;width:100%;max-width:420px;background:var(--card);border-radius:28px;overflow:hidden;box-shadow:0 20px 50px rgb(60 40 10/.18)}
+.top{position:relative;height:200px;overflow:hidden;background:var(--beige)}
+.top .ptn{position:absolute;inset:0;width:100%;height:100%}
+.hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.top.ph::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(30 20 6/.7),rgb(30 20 6/.35) 60%,rgb(30 20 6/.1))}
+.top::before{content:"";position:absolute;inset-inline:0;bottom:0;height:5px;background:var(--gold);z-index:2}
+.mosque{position:absolute;z-index:2;top:14px;inset-inline:16px;text-align:center;font:700 17px/1.3 Amiri,serif}
+.top.ph .mosque{color:#fff;text-shadow:0 1px 6px rgb(0 0 0/.5)}
+.mosque small{display:block;font:400 13px/1.4 "IBM Plex Sans Arabic",sans-serif;color:var(--mute)}
+.top.ph .mosque small{color:#f3e7c6}
+.logo{display:block;width:44px;height:44px;margin:0 auto 4px;color:var(--gold)}
+.arch{position:relative;z-index:3;width:168px;height:208px;margin:-80px auto 0;filter:drop-shadow(0 8px 14px rgb(0 0 0/.22))}
+.arch>svg{position:absolute;inset:0;width:100%;height:100%}
+.arch .pic{position:absolute;inset:12px 12px 8px;border-radius:50% 50% 3px 3px/34% 34% 3px 3px;background:var(--beige);display:grid;place-items:center;overflow:hidden}
+.arch img{width:100%;height:100%;object-fit:cover}
+.wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:4;overflow:hidden}
+.wm span{transform:rotate(-28deg);font:700 clamp(30px,9vw,40px)/1 "IBM Plex Sans Arabic",sans-serif;color:rgb(168 130 63/.16);white-space:nowrap;border:3px solid rgb(168 130 63/.16);padding:8px 18px;border-radius:12px}
+.body{padding:14px 24px 22px;text-align:center}
+.body h2{margin:6px 0 0;font:700 clamp(28px,7vw,34px)/1.15 Amiri,serif;text-wrap:balance}
+.role{margin:4px 0 0;color:var(--gold);font-weight:500}
+.rule{display:flex;align-items:center;gap:10px;margin:18px 0 6px;color:var(--gold)}
+.rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--line)}
+dl{margin:0;display:grid;text-align:start}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+dt{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px;flex:none}
+dt svg{width:18px;height:18px;color:var(--gold)}
+dd{margin:0;font-weight:700;font-size:17px;text-align:end}
+.num{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-variant-numeric:tabular-nums}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:20px}
+.acts a,.acts button{min-height:56px;border-radius:16px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 14px/1.2 "IBM Plex Sans Arabic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;cursor:pointer;padding:8px 2px}
+.acts .pri{background:var(--em);border-color:var(--em);color:#fff}
+.acts svg{width:20px;height:20px}
+.foot{margin-top:16px;font-size:13px;color:var(--mute)}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px;position:relative;z-index:5}
+.links .btn{min-height:40px;font-size:14px;padding:6px 14px}
+#ov{position:fixed;inset:0;z-index:20;background:rgb(30 20 6/.45);display:grid;place-items:center;padding:16px;overflow:auto}
+.form{background:var(--card);border-radius:22px;width:100%;max-width:560px;padding:22px;max-height:calc(100dvh - 32px);overflow:auto}
+.form h3{margin:0 0 12px;font:700 28px/1.2 Amiri,serif}
+.fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fl label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.fl .w{grid-column:1/-1}
+.fl input{min-height:46px;border:1px solid #d9c9a8;border-radius:12px;padding:8px 12px;font-size:16px;color:var(--ink);background:#fff}
+.msg{min-height:1.5em;margin:10px 0 0;font-size:14px;color:var(--red)}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fbar .sp{flex:1}
+.toast{position:fixed;z-index:30;bottom:24px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+@media(max-width:460px){#one{padding:0;place-items:stretch}.card{max-width:none;border-radius:0;min-height:100svh}.fl{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast,.item{transition:none}}
+</style>
+</head>
+<body>
+<svg class="pat" aria-hidden="true"><defs><pattern id="st" width="72" height="72" patternUnits="userSpaceOnUse"><g fill="none" stroke="#c9ad78" stroke-width="1.2"><rect x="18" y="18" width="36" height="36"/><rect x="18" y="18" width="36" height="36" transform="rotate(45 36 36)"/><circle cx="36" cy="36" r="7"/><path d="M0 0L18 18M72 0L54 18M0 72L18 54M72 72L54 54"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#st)"/></svg>
+
+<div id="dir">
+  <div class="badge">مشروع ابتكاري تجريبي · نموذج توضيحي فقط</div>
+  <header class="head">
+    <h1>دليل بطاقات الأئمة</h1>
+    <p>ابحث عن الإمام باسمه أو برقمه الوظيفي.</p>
+    <div class="bar">
+      <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="الاسم أو الرقم الوظيفي" autocomplete="off" aria-label="بحث"></div>
+      <button class="btn pri" id="add" type="button" hidden>+ إضافة بطاقة</button>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+  <section class="grid" id="list"></section>
+</div>
+
+<div id="one" hidden></div>
+
+<div id="ov" hidden>
+  <form class="form" id="frm" novalidate>
+    <h3 id="ftitle">إضافة بطاقة</h3>
+    <div class="fl">
+      <label class="w">الاسم<input id="f-name"></label>
+      <label>الرقم الوظيفي<input id="f-emp" inputmode="numeric"></label>
+      <label>المسمى<input id="f-role"></label>
+      <label>رقم الهاتف<input id="f-phone" inputmode="tel" placeholder="05xxxxxxxx"></label>
+      <label>المنطقة<input id="f-area"></label>
+      <label class="w">اسم المسجد<input id="f-mosque"></label>
+      <label class="w">الجهة<input id="f-authority"></label>
+      <label class="w">رابط موقع المسجد (خرائط Google)<input id="f-map" inputmode="url" placeholder="https://maps.app.goo.gl/..."></label>
+      <label>صورة الإمام<input id="f-photo" type="file" accept="image/*"></label>
+      <label>صورة المسجد (اختياري)<input id="f-hero" type="file" accept="image/*"></label>
+    </div>
+    <p class="msg" id="fmsg" role="status"></p>
+    <div class="fbar">
+      <button class="btn pri" type="submit" id="fsave">حفظ</button>
+      <button class="btn" type="button" id="fcancel">إلغاء</button>
+      <span class="sp"></span>
+      <button class="btn del" type="button" id="fdel" hidden>حذف البطاقة</button>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const BASE='https://claude.ai/artifact/SKncLVAHkzkAKVHvGPfoYd';
+const DEF={role:'إمام وخطيب',authority:'الهيئة العامة للشؤون الإسلامية والأوقاف والزكاة'};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits=v=>String(v??'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\D/g,'');
+const norm=v=>String(v??'').replace(/[ً-ْـ]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase().replace(/\s+/g,' ').trim();
+const intl=p=>{let d=digits(p);if(!d)return'';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0')&&d.length===10)d='971'+d.slice(1);return'+'+d};
+const fmt=p=>{const d=digits(p);return d.startsWith('971')&&d.length===12?`+971 ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8)}`:p};
+const okSrc=s=>typeof s==='string'&&(/^[\w.-]+\.(jpe?g|png|webp)$/i.test(s)||/^\/_blob\/[\w-]+$/.test(s)||/^https:\/\//.test(s))?s:'';
+const okUrl=s=>typeof s==='string'&&/^https:\/\//.test(s)?s:'';
+let toastT;const toast=m=>{const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2000)};
+
+let stat=[],live={},db=null,assets=null,editing=null;
+const all=()=>{const m=new Map();for(const c of stat)m.set(c.emp,c);for(const [id,c] of Object.entries(live)){if(c.deleted)m.delete(id);else m.set(id,{...m.get(id),...c,emp:id})}return [...m.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'))};
+
+const silhouette='<svg viewBox="0 0 100 120" width="100%" height="100%" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="50" cy="50" r="20" fill="#cbbd9c"/><path d="M30 44c2-16 38-16 40 0-6-5-34-5-40 0z" fill="#fff"/><path d="M12 120c2-26 18-38 38-38s36 12 38 38z" fill="#cbbd9c"/><path d="M44 84h12l-6 20z" fill="#f3ead8"/></svg>';
+const img=(s,alt)=>okSrc(s)?`<img src="${esc(okSrc(s))}" alt="${esc(alt)}">`:silhouette;
+const ic={
+ id:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/></svg>',
+ tel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+ pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ wa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.3-4A8 8 0 1 1 8 19z"/><path d="M9 9.5c.5 2 2.5 4 4.5 4.5l1-1.2 2 .8c-.3 1.4-1.5 2-2.5 1.8A7 7 0 0 1 8.4 10c-.2-1 .4-2.2 1.8-2.5l.8 2z" fill="currentColor" stroke="none"/></svg>',
+ copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'};
+
+function renderList(){
+  const raw=$('q').value,q=norm(raw),qd=digits(raw);
+  const cs=all(),hit=cs.filter(c=>!q||norm(c.name).includes(q)||norm(c.mosque).includes(q)||(qd&&String(c.emp).includes(qd)));
+  $('count').textContent=q?`${hit.length} من ${cs.length} بطاقة`:`${cs.length} بطاقة`;
+  $('list').innerHTML=hit.length?hit.map(c=>`<a class="item" href="#e${esc(c.emp)}"><div class="thumb">${img(c.photo,c.name)}</div><div><b>${esc(c.name)}</b><span>${esc(c.mosque||'')}</span><span>الرقم الوظيفي <bdi class="num">${esc(c.emp)}</bdi>${c.area?' · '+esc(c.area):''}</span></div></a>`).join(''):`<p class="empty">${cs.length?'لا توجد نتيجة. جرّب جزءاً من الاسم أو الرقم الوظيفي.':'لا توجد بطاقات بعد.'}</p>`;
+}
+
+function renderCard(emp){
+  const c=all().find(x=>String(x.emp)===emp),o=$('one');
+  if(!c){o.innerHTML=`<div class="card"><div class="body"><h2>لا توجد بطاقة</h2><p class="foot">لا توجد بطاقة بالرقم الوظيفي <bdi class="num">${esc(emp)}</bdi>.</p><div class="links"><a class="btn" href="#">كل البطاقات</a></div></div></div>`;return}
+  const tel=intl(c.phone),hero=okSrc(c.hero),map=okUrl(c.map);
+  const btns=[tel&&`<a class="pri" href="tel:${esc(tel)}">${ic.tel}اتصال</a>`,tel&&`<a href="https://wa.me/${esc(digits(tel))}" target="_blank" rel="noopener">${ic.wa}واتساب</a>`,map&&`<a href="${esc(map)}" target="_blank" rel="noopener">${ic.pin}الموقع</a>`,tel&&`<button type="button" data-copy="${esc(tel)}">${ic.copy}نسخ الرقم</button>`].filter(Boolean).join('');
+  o.innerHTML=`<main class="card">
+  <div class="badge">مشروع ابتكاري تجريبي · نموذج توضيحي فقط</div>
+  <div class="wm" aria-hidden="true"><span>نموذج توضيحي فقط</span></div>
+  <div class="top${hero?' ph':''}">
+    ${hero?`<img class="hero" src="${esc(hero)}" alt="صورة المسجد">`:'<svg class="ptn" aria-hidden="true"><rect width="100%" height="100%" fill="url(#st)"/></svg>'}
+    <div class="mosque"><svg class="logo" viewBox="0 0 44 44" role="img" aria-label="مكان شعار الجهة"><circle cx="22" cy="22" r="20.5" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M13 31V24a9 9 0 0 1 18 0v7z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M22 15v-4M10 31h24" stroke="currentColor" stroke-width="1.6"/></svg>${esc(c.mosque||'')}<small>${esc(c.authority||'')}</small></div>
+  </div>
+  <div class="arch"><svg viewBox="0 0 168 208" aria-hidden="true"><path d="M2 206V76C2 42 40 14 84 2 128 14 166 42 166 76V206Z" fill="#fff" stroke="#a8823f" stroke-width="3"/><path d="M8 200V78C8 47 43 22 84 10 125 22 160 47 160 78V200Z" fill="none" stroke="#a8823f" stroke-width="1" opacity=".6"/></svg><div class="pic">${img(c.photo,c.name)}</div></div>
+  <div class="body">
+    <h2>${esc(c.name)}</h2><p class="role">${esc(c.role||'')}</p>
+    <div class="rule" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 0l2.3 5.7L16 8l-5.7 2.3L8 16l-2.3-5.7L0 8l5.7-2.3z" fill="currentColor"/></svg></div>
+    <dl>
+      <div class="row"><dt>${ic.id}الرقم الوظيفي</dt><dd class="num">${esc(c.emp)}</dd></div>
+      ${tel?`<div class="row"><dt>${ic.tel}رقم الهاتف</dt><dd class="num">${esc(fmt(tel))}</dd></div>`:''}
+      ${c.area?`<div class="row"><dt>${ic.pin}المنطقة</dt><dd>${esc(c.area)}</dd></div>`:''}
+    </dl>
+    ${btns?`<div class="acts">${btns}</div>`:''}
+    <div class="links"><a class="btn" href="#">كل البطاقات</a>${db?`<button class="btn" type="button" data-nfc="${esc(c.emp)}">نسخ رابط الشريحة</button><button class="btn" type="button" data-edit="${esc(c.emp)}">تعديل</button>`:''}</div>
+    <p class="foot">مشروع ابتكاري تجريبي · نموذج توضيحي فقط</p>
+  </div></main>`;
+}
+
+function route(){
+  const m=location.hash.match(/^#e(\d+)$/);
+  $('dir').hidden=!!m;$('one').hidden=!m;
+  if(m)renderCard(m[1]);else renderList();
+}
+
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-copy],[data-nfc],[data-edit]');if(!t)return;
+  if(t.dataset.edit){openForm(all().find(c=>String(c.emp)===t.dataset.edit));return}
+  const txt=t.dataset.copy||BASE+'#e'+t.dataset.nfc;
+  try{await navigator.clipboard.writeText(txt);toast(t.dataset.nfc?'تم نسخ رابط الشريحة':'تم نسخ الرقم')}catch(err){toast(txt)}
+});
+$('q').addEventListener('input',renderList);
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+const F=['name','emp','role','phone','area','mosque','authority','map'];
+function openForm(c){
+  editing=c||null;$('ftitle').textContent=c?'تعديل بطاقة':'إضافة بطاقة';
+  for(const k of F)$('f-'+k).value=c?(c[k]??''):(DEF[k]||'');
+  $('f-photo').value='';$('f-hero').value='';$('fmsg').textContent='';$('fdel').hidden=!c;
+  $('ov').hidden=false;$('f-name').focus();
+}
+const closeForm=()=>{$('ov').hidden=true;editing=null};
+$('add').addEventListener('click',()=>openForm(null));
+$('fcancel').addEventListener('click',closeForm);
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeForm()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ov').hidden)closeForm()});
+
+async function shrink(file,max){
+  const bm=await createImageBitmap(file);const r=Math.min(1,max/Math.max(bm.width,bm.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(bm.width*r);cv.height=Math.round(bm.height*r);
+  cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);
+  return new Promise(res=>cv.toBlob(res,'image/jpeg',.85));
+}
+async function up(input,max){
+  const f=input.files[0];if(!f)return null;
+  if(!assets)throw new Error('رفع الصور متاح لصاحب الموقع والمحررين فقط.');
+  const r=await assets.upload(await shrink(f,max));return '/_blob/'+r.id;
+}
+async function removeCard(c){
+  if(stat.some(s=>s.emp===String(c.emp)))await db.doc('cards/'+c.emp).set({deleted:true,updated:Date.now()});
+  else await db.doc('cards/'+c.emp).delete();
+}
+let saving=false;
+$('frm').addEventListener('submit',async e=>{
+  e.preventDefault();if(saving)return;
+  const v={};for(const k of F)v[k]=$('f-'+k).value.trim();
+  v.emp=digits(v.emp);v.phone=intl(v.phone);
+  if(!v.name||!v.emp){$('fmsg').textContent='الاسم والرقم الوظيفي مطلوبان.';return}
+  if(v.map&&!okUrl(v.map)){$('fmsg').textContent='رابط الموقع يجب أن يبدأ بـ https://';return}
+  const taken=all().find(c=>String(c.emp)===v.emp);
+  if(taken&&(!editing||String(editing.emp)!==v.emp)){$('fmsg').textContent='توجد بطاقة بهذا الرقم الوظيفي.';return}
+  saving=true;$('fsave').disabled=true;$('fmsg').textContent='جارٍ الحفظ…';
+  try{
+    const photo=await up($('f-photo'),900),hero=await up($('f-hero'),1200);
+    await db.doc('cards/'+v.emp).set({...v,photo:photo||editing?.photo||'',hero:hero||editing?.hero||'',updated:Date.now()});
+    if(editing&&String(editing.emp)!==v.emp)await removeCard(editing);
+    closeForm();toast('تم الحفظ');location.hash='e'+v.emp;
+  }catch(err){$('fmsg').textContent='تعذّر الحفظ: '+(err?.message||'لا تملك صلاحية التعديل')}
+  finally{saving=false;$('fsave').disabled=false}
+});
+let delArm=false;
+$('fdel').addEventListener('click',async()=>{
+  if(!editing)return;
+  if(!delArm){delArm=true;$('fdel').textContent='اضغط مرة أخرى للتأكيد';setTimeout(()=>{delArm=false;$('fdel').textContent='حذف البطاقة'},3000);return}
+  try{await removeCard(editing);closeForm();toast('تم حذف البطاقة');location.hash=''}catch(err){$('fmsg').textContent='تعذّر الحذف: '+(err?.message||'')}
+});
+
+route();
+fetch('cards.json').then(r=>r.json()).then(a=>{stat=Array.isArray(a)?a.map(c=>({...c,emp:String(c.emp)})):[];route()}).catch(()=>{});
+(async()=>{
+  try{db=await window.claude?.use?.('db')}catch(e){db=null}
+  if(!db)return;
+  try{assets=await window.claude.use('assets')}catch(e){assets=null}
+  $('add').hidden=false;
+  db.collection('cards').onSnapshot(s=>{const n={};for(const d of s.docs)n[d.id]=d.data();live=n;if($('ov').hidden)route();else renderList()},()=>{});
+  route();
+})();
+}
+</script>
+</body>
+</html>
